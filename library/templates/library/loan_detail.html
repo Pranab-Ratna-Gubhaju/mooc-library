@@ -1,0 +1,17 @@
+{% extends "library/base.html" %}
+
+{% block title %}Loan details - LibraryHub{% endblock %}
+
+{% block content %}
+    <h1>Loan #{{ loan.id }}</h1>
+
+    <p><strong>Member:</strong> {{ loan.member.username }}</p>
+    <p><strong>Book:</strong> {{ loan.book.title }} by {{ loan.book.author }}</p>
+    <p><strong>Borrowed:</strong> {{ loan.borrowed_at|date:"d M Y, H:i" }}</p>
+    <p><strong>Due:</strong> {{ loan.due_date|date:"d M Y" }}</p>
+    <p><strong>Status:</strong>
+        {% if loan.is_returned %}Returned {{ loan.returned_at|date:"d M Y" }}{% else %}On loan{% endif %}
+    </p>
+
+    <p><a href="{% url 'my_loans' %}">Back to my loans</a></p>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "library/base.html" %}
+
+{% block title %}Librarian dashboard - LibraryHub{% endblock %}
+
+{% block content %}
+    <h1>Librarian dashboard</h1>
+
+    <p>
+        <a href="{% url 'manage_books' %}">Manage books</a> ({{ book_count }}) |
+        <a href="{% url 'manage_users' %}">Manage members</a> ({{ member_count }})
+    </p>
+
+    <h2>Active loans</h2>
+    {% for loan in active_loans %}
+        <div class="book">
+            <strong>{{ loan.book.title }}</strong> borrowed by {{ loan.member.username }},
+            due {{ loan.due_date|date:"d M Y" }}
+        </div>
+    {% empty %}
+        <p>No books are on loan right now.</p>
+    {% endfor %}
+{% endblock %}

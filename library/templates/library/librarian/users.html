@@ -1,0 +1,23 @@
+{% extends "library/base.html" %}
+
+{% block title %}Manage members - LibraryHub{% endblock %}
+
+{% block content %}
+    <h1>Manage members</h1>
+    <p><a href="{% url 'librarian_dashboard' %}">Back to dashboard</a></p>
+
+    {% for member in members %}
+        <div class="book">
+            <strong>{{ member.username }}</strong>
+            ({{ member.email|default:"no email" }}),
+            {{ member.active_loans }} active loan{{ member.active_loans|pluralize }}
+            {% if not member.is_active %}<em>(deactivated)</em>{% endif %}
+            <form method="post" action="{% url 'toggle_user_active' member.id %}">
+                {% csrf_token %}
+                <button type="submit">{% if member.is_active %}Deactivate{% else %}Reactivate{% endif %}</button>
+            </form>
+        </div>
+    {% empty %}
+        <p>No members yet.</p>
+    {% endfor %}
+{% endblock %}

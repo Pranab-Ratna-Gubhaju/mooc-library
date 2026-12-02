@@ -1,0 +1,30 @@
+{% extends "library/base.html" %}
+
+{% block title %}Books - LibraryHub{% endblock %}
+
+{% block content %}
+    <h1>Available books</h1>
+
+    <form method="get" action="">
+        <input type="text" name="q" value="{{ query }}" placeholder="Search by title or author">
+        <button type="submit">Search</button>
+    </form>
+
+    {% for book in books %}
+        <div class="book">
+            <strong>{{ book.title }}</strong> by {{ book.author }}
+            ({{ book.available_copies }} of {{ book.total_copies }} available)
+
+            {% if user.is_authenticated %}
+                <form method="post" action="{% url 'borrow_book' book.id %}">
+                    {% csrf_token %}
+                    <button type="submit">Borrow</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Login to borrow</a>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p>No available books found.</p>
+    {% endfor %}
+{% endblock %}

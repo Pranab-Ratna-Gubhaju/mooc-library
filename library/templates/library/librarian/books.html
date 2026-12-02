@@ -1,0 +1,26 @@
+{% extends "library/base.html" %}
+
+{% block title %}Manage books - LibraryHub{% endblock %}
+
+{% block content %}
+    <h1>Manage books</h1>
+    <p>
+        <a href="{% url 'book_add' %}">+ Add a book</a> |
+        <a href="{% url 'librarian_dashboard' %}">Back to dashboard</a>
+    </p>
+
+    {% for book in books %}
+        <div class="book">
+            <strong>{{ book.title }}</strong> by {{ book.author }}
+            ({{ book.available_copies }} of {{ book.total_copies }} available)
+            <a href="{% url 'book_edit' book.id %}">Edit</a>
+            <form method="post" action="{% url 'book_delete' book.id %}"
+                  onsubmit="return confirm('Delete {{ book.title|escapejs }}?');">
+                {% csrf_token %}
+                <button type="submit">Delete</button>
+            </form>
+        </div>
+    {% empty %}
+        <p>No books yet.</p>
+    {% endfor %}
+{% endblock %}

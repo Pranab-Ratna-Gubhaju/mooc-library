@@ -1,0 +1,15 @@
+{% extends "library/base.html" %}
+
+{% block title %}{% if book %}Edit{% else %}Add{% endif %} book - LibraryHub{% endblock %}
+
+{% block content %}
+    <h1>{% if book %}Edit "{{ book.title }}"{% else %}Add a book{% endif %}</h1>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Save</button>
+    </form>
+
+    <p><a href="{% url 'manage_books' %}">Cancel</a></p>
+{% endblock %}

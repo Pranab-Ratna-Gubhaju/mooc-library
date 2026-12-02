@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}LibraryHub{% endblock %}</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        nav { display: flex; justify-content: space-between; align-items: center;
+              padding: 10px 0; border-bottom: 1px solid #ccc; margin-bottom: 20px; }
+        nav a { margin-left: 10px; }
+        nav form { display: inline; margin-left: 10px; }
+        .messages .success { color: green; }
+        .messages .error { color: red; }
+        .error-text { color: red; }
+        .book { padding: 10px 0; border-bottom: 1px solid #eee; }
+        .book form { display: inline; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <a href="{% url 'book_list' %}"><strong>LibraryHub</strong></a>
+        <div>
+            <a href="{% url 'book_list' %}">Books</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'my_loans' %}">My loans</a>
+                {% if user.profile.role == "librarian" %}
+                    <a href="{% url 'librarian_dashboard' %}">Dashboard</a>
+                {% endif %}
+                <span style="margin-left: 10px;">Logged in as <strong>{{ user.username }}</strong></span>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit">Logout</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}">Login</a>
+                <a href="{% url 'signup' %}">Sign up</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+                <p class="{{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+</body>
+</html>

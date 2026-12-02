@@ -1,0 +1,26 @@
+{% extends "library/base.html" %}
+
+{% block title %}My loans - LibraryHub{% endblock %}
+
+{% block content %}
+    <h1>My loans</h1>
+
+    {% for loan in loans %}
+        <div class="book">
+            <a href="{% url 'loan_detail' loan.id %}"><strong>{{ loan.book.title }}</strong></a>
+            borrowed {{ loan.borrowed_at|date:"d M Y" }}
+
+            {% if loan.is_returned %}
+                (returned {{ loan.returned_at|date:"d M Y" }})
+            {% else %}
+                (due {{ loan.due_date|date:"d M Y" }})
+                <form method="post" action="{% url 'return_book' loan.id %}">
+                    {% csrf_token %}
+                    <button type="submit">Return</button>
+                </form>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p>You haven't borrowed any books yet.</p>
+    {% endfor %}
+{% endblock %}
