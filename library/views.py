@@ -1,8 +1,11 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.cache import cache
 from django.db.models import Q, Count
+from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.utils import timezone
@@ -12,6 +15,14 @@ from django.contrib.auth.models import User
 from .forms import BookForm, SignUpForm
 from .models import Book, Loan, MemberProfile
 
+# FLAW A09 (Security Logging and Monitoring Failures): no security events are
+# logged anywhere in this file. Each "FIX A09" comment below shows what to log.
+# Never log passwords, session IDs or personal data (phone, address).
+# %r is used for usernames so newlines are escaped and can't fake extra log lines.
+
+# FIX A09: the logger configured by LOGGING in libraryhub/settings.py.
+# security_log = logging.getLogger("library.security")
+
 def librarian_required(view_func):
     def wrapper(request, *args, **kwargs):
         # FLAW A01 (Broken Access Control): the role check below is commented out,
@@ -19,6 +30,10 @@ def librarian_required(view_func):
 
         # FIX A01: only librarians may continue.
         # if request.user.profile.role != "librarian":
+        #     # FIX A09: record the denied attempt.
+        #     security_log.warning(
+        #         "Access denied: user=%r path=%s", request.user.username, request.path
+        #     )
         #     return HttpResponseForbidden("Librarians only.")
 
         return view_func(request, *args, **kwargs)
@@ -75,11 +90,18 @@ def login_view(request):
     # guess passwords forever (brute force).
     if request.method == "POST":
         username = request.POST.get("username", "")
+        # Client IP, used by the A07 and A09 fixes. REMOTE_ADDR is used instead of
+        # X-Forwarded-For, which the client can fake.
+        ip = request.META.get("REMOTE_ADDR", "")
 
-        # FIX A07: block the account after too many failed attempts.
-        # cache_key = f"login_attempts_{username}"
+        # FIX A07: block further attempts after too many failures.
+        # The counter is keyed by IP address + username, so an attacker on another
+        # machine can't lock a real user out of their account on purpose.
+        # cache_key = f"login_attempts_{ip}_{username}"
         # attempts = cache.get(cache_key, 0)
         # if attempts >= MAX_LOGIN_ATTEMPTS:
+        #     # FIX A09: record the blocked attempt.
+        #     security_log.warning("Login blocked (locked out): username=%r ip=%s", username, ip)
         #     form = AuthenticationForm(request)
         #     return render(request, "registration/login.html", {"form": form, "locked": True})
 
@@ -87,8 +109,13 @@ def login_view(request):
         if form.is_valid():
             # FIX A07: reset the counter after a successful login.
             # cache.delete(cache_key)
+            # FIX A09: record the successful login.
+            # security_log.info("Login succeeded: username=%r ip=%s", username, ip)
             login(request, form.get_user())
             return redirect("book_list")
+
+        # FIX A09: record the failed login.
+        # security_log.warning("Login failed: username=%r ip=%s", username, ip)
 
         # FIX A07: count this failed attempt.
         # cache.set(cache_key, attempts + 1, LOCKOUT_SECONDS)
@@ -179,6 +206,10 @@ def book_form(request, book_id=None):
         if form.is_valid():
             saved = form.save()
             action = "updated" if book else "added"
+            # FIX A09: record which librarian changed the catalogue.
+            # security_log.info(
+            #     "Book %s: id=%s by user=%r", action, saved.id, request.user.username
+            # )
             messages.success(request, f"{saved.title} was {action}.")
             return redirect("manage_books")
     else:
@@ -194,6 +225,8 @@ def book_delete(request, book_id):
     book = get_object_or_404(Book, id=book_id)
     title = book.title
     book.delete()
+    # FIX A09: record the deletion.
+    # security_log.info("Book deleted: id=%s by user=%r", book_id, request.user.username)
     messages.success(request, f"{title} was deleted.")
     return redirect("manage_books")
 
@@ -217,5 +250,9 @@ def toggle_user_active(request, user_id):
     member.is_active = not member.is_active
     member.save()
     state = "reactivated" if member.is_active else "deactivated"
+    # FIX A09: record the account change.
+    # security_log.info(
+    #     "Member %s: username=%r by user=%r", state, member.username, request.user.username
+    # )
     messages.success(request, f"{member.username} was {state}.")
     return redirect("manage_users")

@@ -133,3 +133,42 @@ MAILERS = {
 }
 
 LOGOUT_REDIRECT_URL = "book_list"
+
+
+# Logging
+# https://docs.djangoproject.com/en/6.1/topics/logging/
+
+# FLAW A09 (Security Logging and Monitoring Failures):
+# there is no logging configuration, so failed logins, lockouts, denied access
+# and librarian actions leave no record. An attack can't be noticed or investigated.
+
+# FIX A09: write security events to the console and to security.log.
+# "library.security" is used by library/views.py; "django.security" is Django's
+# own logger for events such as CSRF failures and suspicious requests.
+# LOGGING = {
+#     "version": 1,
+#     "disable_existing_loggers": False,
+#     "formatters": {
+#         "simple": {"format": "{asctime} {levelname} {name} {message}", "style": "{"},
+#     },
+#     "handlers": {
+#         "console": {"class": "logging.StreamHandler", "formatter": "simple"},
+#         "security_file": {
+#             "class": "logging.FileHandler",
+#             "filename": BASE_DIR / "security.log",
+#             "formatter": "simple",
+#         },
+#     },
+#     "loggers": {
+#         "library.security": {
+#             "handlers": ["console", "security_file"],
+#             "level": "INFO",
+#             "propagate": False,
+#         },
+#         "django.security": {
+#             "handlers": ["console", "security_file"],
+#             "level": "WARNING",
+#             "propagate": False,
+#         },
+#     },
+# }
